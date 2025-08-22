@@ -93,7 +93,18 @@ module "fleet" {
     # module.firehose-logging.fleet_extra_iam_policies,
     # )
   }
-  rds_config = {
+  # Database type: "aurora" (default) or "rds"
+  # database_type = "aurora"
+  
+  # Shared database configuration
+  database_config = {
+    name = "fleet"
+    # Prevents edge case render failure in Audit log on the home screen.
+    # Note: db_parameters are now in aurora_config or rds_config
+  }
+  
+  # Aurora configuration (used when database_type = "aurora" - default)
+  aurora_config = {
     # See https://fleetdm.com/docs/deploy/reference-architectures#aws for instance classes.
     instance_class = "db.t4g.medium"
     # Prevents edge case render failure in Audit log on the home screen.
@@ -101,10 +112,25 @@ module "fleet" {
       # 8mb up from 262144 (256k) default
       sort_buffer_size = 8388608
     }
-    # Uncomment to specify the RDS engine version
+    # Uncomment to specify the Aurora engine version
     # engine_version = "8.0.mysql_aurora.3.08.2"
     # Uncomment to use more or fewer replicas
     # replicas = 2
+  }
+  
+  # RDS configuration (used when database_type = "rds")
+  rds_config = {
+    instance_class = "db.t4g.medium"
+    # Uncomment to use RDS DB instance instead of Aurora cluster
+    # engine_version = "8.0.39"
+    # allocated_storage = 100
+    # max_allocated_storage = 500
+    # multi_az = true
+    # storage_type = "gp3"
+    db_parameters = {
+      # 8mb up from 262144 (256k) default
+      sort_buffer_size = 8388608
+    }
   }
   redis_config = {
     # See https://fleetdm.com/docs/deploy/reference-architectures#aws for instance types.

@@ -7,59 +7,107 @@ variable "vpc_config" {
   })
 }
 
-variable "rds_config" {
+variable "database_type" {
+  description = "Database type to use: 'aurora' for Aurora cluster, 'rds' for RDS DB instance"
+  type        = string
+  default     = "aurora"
+  validation {
+    condition     = contains(["aurora", "rds"], var.database_type)
+    error_message = "Database type must be either 'aurora' or 'rds'."
+  }
+}
+
+variable "database_config" {
+  description = "Shared database configuration for both Aurora and RDS"
   type = object({
     name                            = optional(string, "fleet")
-    engine_version                  = optional(string, "8.0.mysql_aurora.3.07.1")
-    instance_class                  = optional(string, "db.t4g.large")
     subnets                         = optional(list(string), [])
     allowed_security_groups         = optional(list(string), [])
     allowed_cidr_blocks             = optional(list(string), [])
     apply_immediately               = optional(bool, true)
     monitoring_interval             = optional(number, 10)
-    db_parameter_group_name         = optional(string)
-    db_parameters                   = optional(map(string), {})
-    db_cluster_parameter_group_name = optional(string)
-    db_cluster_parameters           = optional(map(string), {})
     enabled_cloudwatch_logs_exports = optional(list(string), [])
     master_username                 = optional(string, "fleet")
     snapshot_identifier             = optional(string)
-    cluster_tags                    = optional(map(string), {})
+    tags                            = optional(map(string), {})
     preferred_maintenance_window    = optional(string, "thu:23:00-fri:00:00")
+    preferred_backup_window         = optional(string, "02:00-03:00")
     skip_final_snapshot             = optional(bool, true)
     backup_retention_period         = optional(number, 7)
-    replicas                        = optional(number, 2)
-    serverless                      = optional(bool, false)
-    serverless_min_capacity         = optional(number, 2)
-    serverless_max_capacity         = optional(number, 10)
   })
   default = {
     name                            = "fleet"
-    engine_version                  = "8.0.mysql_aurora.3.07.1"
-    instance_class                  = "db.t4g.large"
     subnets                         = []
     allowed_security_groups         = []
     allowed_cidr_blocks             = []
     apply_immediately               = true
     monitoring_interval             = 10
-    db_parameter_group_name         = null
-    db_parameters                   = {}
-    db_cluster_parameter_group_name = null
-    db_cluster_parameters           = {}
     enabled_cloudwatch_logs_exports = []
     master_username                 = "fleet"
     snapshot_identifier             = null
-    cluster_tags                    = {}
+    tags                            = {}
     preferred_maintenance_window    = "thu:23:00-fri:00:00"
+    preferred_backup_window         = "02:00-03:00"
     skip_final_snapshot             = true
     backup_retention_period         = 7
+  }
+  nullable = false
+}
+
+variable "aurora_config" {
+  description = "Aurora cluster configuration (only used when database_type = 'aurora')"
+  type = object({
+    engine_version                  = optional(string, "8.0.mysql_aurora.3.07.1")
+    instance_class                  = optional(string, "db.t4g.large")
+    replicas                        = optional(number, 2)
+    serverless                      = optional(bool, false)
+    serverless_min_capacity         = optional(number, 2)
+    serverless_max_capacity         = optional(number, 10)
+    db_parameter_group_name         = optional(string)
+    db_parameters                   = optional(map(string), {})
+    db_cluster_parameter_group_name = optional(string)
+    db_cluster_parameters           = optional(map(string), {})
+  })
+  default = {
+    engine_version                  = "8.0.mysql_aurora.3.07.1"
+    instance_class                  = "db.t4g.large"
     replicas                        = 2
     serverless                      = false
     serverless_min_capacity         = 2
     serverless_max_capacity         = 10
+    db_parameter_group_name         = null
+    db_parameters                   = {}
+    db_cluster_parameter_group_name = null
+    db_cluster_parameters           = {}
   }
-  description = "The config for the terraform-aws-modules/rds-aurora/aws module"
-  nullable    = false
+}
+
+variable "rds_config" {
+  description = "RDS instance configuration (only used when database_type = 'rds')"
+  type = object({
+    engine_version          = optional(string, "8.0.39")
+    instance_class          = optional(string, "db.t4g.large")
+    allocated_storage       = optional(number, 20)
+    max_allocated_storage   = optional(number, 500)
+    storage_type            = optional(string, "gp3")
+    storage_encrypted       = optional(bool, true)
+    iops                    = optional(number, null)
+    multi_az                = optional(bool, true)
+    db_parameter_group_name = optional(string)
+    db_parameters           = optional(map(string), {})
+  })
+  default = {
+    engine_version          = "8.0.39"
+    instance_class          = "db.t4g.large"
+    allocated_storage       = 20
+    max_allocated_storage   = 500
+    storage_type            = "gp3"
+    storage_encrypted       = true
+    iops                    = null
+    multi_az                = true
+    db_parameter_group_name = null
+    db_parameters           = {}
+  }
 }
 
 variable "redis_config" {

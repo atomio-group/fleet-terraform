@@ -1,3 +1,49 @@
+# BYO VPC Module
+
+This module supports both Aurora MySQL clusters and standalone RDS DB instances for the Fleet database backend.
+
+## Database Options
+
+The module can be configured to use either:
+
+1. **Aurora MySQL Cluster** (default) - Provides high availability with multiple read replicas
+2. **RDS DB Instance** - Single MySQL instance with optional Multi-AZ deployment
+
+To use RDS DB instance instead of Aurora cluster, set:
+
+```hcl
+database_type = "rds"
+
+# Configure RDS-specific settings
+rds_config = {
+  engine_version    = "8.0.39"
+  instance_class    = "db.t4g.medium"
+  allocated_storage = 100
+  multi_az          = true
+  storage_type      = "gp3"
+}
+
+# Shared database settings
+database_config = {
+  name = "fleet"
+  # ... other shared configurations
+}
+```
+
+For Aurora cluster (default):
+
+```hcl
+database_type = "aurora"  # This is the default
+
+# Configure Aurora-specific settings
+aurora_config = {
+  engine_version = "8.0.mysql_aurora.3.07.1"
+  instance_class = "db.t4g.medium"
+  replicas       = 2
+  serverless     = false
+}
+```
+
 ## Requirements
 
 No requirements.
